@@ -28,6 +28,11 @@ function DisengageAction:destroy()
 end
 
 function DisengageAction:perform()
+    if require('cylibs/util/attack_util').use_commands() then
+        require('cylibs/util/attack_util').disengage()
+        self:complete(true)
+        return
+    end
     local p = packets.new('outgoing', 0x01A)
 
     p['Target'] = windower.ffxi.get_player().id

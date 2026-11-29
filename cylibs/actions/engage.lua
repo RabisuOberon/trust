@@ -4,6 +4,7 @@
 -- @name EngageAction
 
 local alter_ego_util = require('cylibs/util/alter_ego_util')
+local attack_util = require('cylibs/util/attack_util')
 local ClaimedCondition = require('cylibs/conditions/claimed')
 local ConditionalCondition = require('cylibs/conditions/conditional')
 local DisposeBag = require('cylibs/events/dispose_bag')
@@ -43,6 +44,14 @@ function EngageAction:perform()
         return
     end
 
+    if attack_util.use_commands() then
+        if self.cursor_only then
+            attack_util.target(target)
+        else
+            self:log_target(target, res.statuses[windower.ffxi.get_player().status].en == 'Engaged' and 'switch_target' or 'engage')
+            attack_util.attack(target)
+        end
+    else
     packets.inject(packets.new('incoming', 0x058, {
         ['Player'] = windower.ffxi.get_player().id,
         ['Target'] = target.id,
@@ -79,6 +88,7 @@ function EngageAction:perform()
 
             packets.inject(p)
         end
+    end
     end
 
     self.dispose_bag:add(WindowerEvents.TargetIndexChanged:addAction(function(mob_id, target_index)

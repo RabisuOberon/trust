@@ -4,6 +4,7 @@
 -- @name SwitchTargetAction
 
 local alter_ego_util = require('cylibs/util/alter_ego_util')
+local attack_util = require('cylibs/util/attack_util')
 local DisposeBag = require('cylibs/events/dispose_bag')
 local packets = require('packets')
 local Timer = require('cylibs/util/timers/timer')
@@ -75,7 +76,9 @@ function SwitchTargetAction:target_mob(target)
         return
     end
 
-    if player.status == 'Engaged' then
+    if attack_util.use_commands() then
+        attack_util.attack(target)
+    elseif player.status == 'Engaged' then
         local p = packets.new('outgoing', 0x01A)
 
         p['Target'] = target.id
