@@ -25,6 +25,10 @@ function LoadGlobalsAction:perform()
     state.AutoUnloadOnDeathMode:set_description('Disable', "Pause Trust after getting knocked out.")
     state.AutoUnloadOnDeathMode:set_description('Auto', "Unload Trust after getting knocked out.")
 
+    state.AttackMode = M{['description'] = 'Attack Mode', 'Command', 'Packet'}
+    state.AttackMode:set_description('Command', "Engage, switch target and disengage with /attack and /target, like a player.")
+    state.AttackMode:set_description('Packet', "Engage, switch target and disengage by sending the action packets directly.")
+
     state.AutoAcceptRaiseMode = M{['description'] = 'Auto Accept Raise Mode', 'Off', 'Auto'}
     state.AutoAcceptRaiseMode:set_description('Off', "Do not automatically accept raises.")
     state.AutoAcceptRaiseMode:set_description('Auto', "Automatically accept raises when knocked out.")
