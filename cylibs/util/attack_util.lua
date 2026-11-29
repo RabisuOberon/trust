@@ -27,9 +27,9 @@ local last_attack = {id = nil, time = 0}
 local RESEND_SECONDS = 3
 local ASSIST_WAIT = 1.0      -- seconds between /assist and /attack <t>
 local last_note = -1000
-local CYCLE_TRIES = 8         -- Tab presses before giving up
-local CYCLE_STEP = 0.4        -- seconds between presses (the cursor needs a moment to move)
-local FACE_WAIT = 0.5         -- after turning to face the mob, before the first press (the view swings round)
+local CYCLE_TRIES = 12        -- Tab presses before giving up
+local CYCLE_STEP = 0.2        -- seconds between presses (about a player tapping Tab; the cursor moves within a frame or two)
+local FACE_WAIT = 0.3         -- after turning to face the mob, before the first press (the view swings round)
 local cycling = false         -- a Tab cycle is running (retries wait for it)
 
 local function mob_on(which)
