@@ -1,6 +1,14 @@
 ---------------------------
--- Engage, switch target and disengage, by AttackMode: "Command" types /attack, /target like a player would
--- (Windower takes a mob id as the target); "Packet" sends the action packets Trust always used.
+-- Engage, switch target and disengage, by AttackMode: "Command" uses the game's own commands the way a player
+-- would; "Packet" sends the action packets Trust always used.
+--
+-- The game's /attack and /target don't take a mob id (it falls back to whatever you have targeted), so Command
+-- mode first gets the mob under the cursor with a normal command:
+--   * already your target           -> /attack <t>
+--   * the party's battle target     -> /attack <bt>
+--   * a party member is targeting it -> /assist <them>, then /attack <t> once the cursor is on it
+-- A mob nobody in the party is targeting (an unclaimed pull) can't be reached that way: nothing is sent and a
+-- note says so (target it yourself, or use AttackMode Packet).
 -- @class module
 -- @name attack_util
 
@@ -11,24 +19,79 @@ function attack_util.use_commands()
     return state.AttackMode == nil or state.AttackMode.value ~= 'Packet'
 end
 
--- Put the target cursor on a mob.
-function attack_util.target(target)
-    windower.chat.input('/target ' .. target.id)
-end
-
 -- the last /attack sent: {id, time}. Trust retries engages every 0.5 s, and the client shows you engaged a moment
 -- after the server does - a second /attack on the same mob in that gap would disengage you again.
 local last_attack = {id = nil, time = 0}
 local RESEND_SECONDS = 3
+local ASSIST_WAIT = 1.0      -- seconds between /assist and /attack <t>
+local last_note = -1000
+
+local function mob_on(which)
+    return windower.ffxi.get_mob_by_target(which)
+end
 
 -- true when you're engaged and already fighting this mob
 function attack_util.fighting(target)
     local player_mob = windower.ffxi.get_player()
     if player_mob and player_mob.status == 1 then
-        local bt = windower.ffxi.get_mob_by_target('bt')
+        local bt = mob_on('bt')
         return bt ~= nil and bt.id == target.id
     end
     return false
+end
+
+-- the name of a party / alliance member (not you) whose target is this mob
+local function member_targeting(target)
+    local party = windower.ffxi.get_party()
+    local me = windower.ffxi.get_player()
+    if not party or not me then return nil end
+    for _, member in pairs(party) do
+        if type(member) == 'table' and member.mob and member.name and member.name ~= me.name
+                and member.mob.target_index == target.index then
+            return member.name
+        end
+    end
+    return nil
+end
+
+local function note(text)
+    if os.clock() - last_note > 10 then
+        last_note = os.clock()
+        windower.add_to_chat(123, 'Trust (AttackMode Command): ' .. text)
+    end
+end
+
+-- Get the mob under your cursor, then run then_do() (now if it's already there, after /assist otherwise).
+-- Returns false when there's no normal way to reach it.
+local function with_cursor_on(target, then_do)
+    local t = mob_on('t')
+    if t and t.id == target.id then
+        then_do('<t>')
+        return true
+    end
+    local bt = mob_on('bt')
+    if bt and bt.id == target.id then
+        then_do('<bt>')
+        return true
+    end
+    local who = member_targeting(target)
+    if who then
+        windower.chat.input('/assist ' .. who)
+        coroutine.schedule(function()
+            local t2 = mob_on('t')
+            if t2 and t2.id == target.id then then_do('<t>') end
+        end, ASSIST_WAIT)
+        return true
+    end
+    note(('%s is nobody\'s target - target it yourself, or // trust cycle AttackMode for Packet.'):format(target.name or 'that mob'))
+    return false
+end
+
+-- Put the target cursor on a mob.
+function attack_util.target(target)
+    return with_cursor_on(target, function(where)
+        if where == '<bt>' then windower.chat.input('/target <bt>') end
+    end)
 end
 
 -- Engage a mob, or switch to it when already engaged. /attack on the mob you're already fighting would disengage,
@@ -41,9 +104,12 @@ function attack_util.attack(target)
     if last_attack.id == target.id and os.clock() - last_attack.time < RESEND_SECONDS then
         return false
     end
-    last_attack.id, last_attack.time = target.id, os.clock()
-    windower.chat.input('/attack ' .. target.id)
-    return true
+    local sent = with_cursor_on(target, function(where)
+        if attack_util.fighting(target) then return end      -- engaged meanwhile (the /assist wait)
+        windower.chat.input('/attack ' .. where)
+    end)
+    if sent then last_attack.id, last_attack.time = target.id, os.clock() end
+    return sent
 end
 
 function attack_util.disengage()
