@@ -658,7 +658,7 @@ WindowerEvents.DisposeBag:add(IpcRelay.shared():on_message_received():addAction(
     if ipc_message.__class == MobUpdateMessage.__class then
         local mob = windower.ffxi.get_mob_by_name(ipc_message:get_mob_name())
         if mob == nil then
-            local follower = player.trust.main_job:role_with_type("follower")
+            local follower = player.trust and player.trust.main_job and player.trust.main_job:role_with_type("follower") -- fork: IPC can arrive before this Trust has started
             if follower and follower:get_follow_target() and follower:get_follow_target():get_name() == ipc_message:get_mob_name() then
                 mob = follower:get_follow_target()
             end
