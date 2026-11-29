@@ -16,20 +16,38 @@ function attack_util.target(target)
     windower.chat.input('/target ' .. target.id)
 end
 
--- Engage a mob, or switch to it when already engaged. /attack on the mob you're already fighting would disengage,
--- so that case does nothing.
-function attack_util.attack(target)
+-- the last /attack sent: {id, time}. Trust retries engages every 0.5 s, and the client shows you engaged a moment
+-- after the server does - a second /attack on the same mob in that gap would disengage you again.
+local last_attack = {id = nil, time = 0}
+local RESEND_SECONDS = 3
+
+-- true when you're engaged and already fighting this mob
+function attack_util.fighting(target)
     local player_mob = windower.ffxi.get_player()
     if player_mob and player_mob.status == 1 then
         local bt = windower.ffxi.get_mob_by_target('bt')
-        if bt and bt.id == target.id then
-            return
-        end
+        return bt ~= nil and bt.id == target.id
     end
+    return false
+end
+
+-- Engage a mob, or switch to it when already engaged. /attack on the mob you're already fighting would disengage,
+-- so that case does nothing, and the same mob isn't sent /attack again within RESEND_SECONDS.
+-- Returns true if a command went out.
+function attack_util.attack(target)
+    if attack_util.fighting(target) then
+        return false
+    end
+    if last_attack.id == target.id and os.clock() - last_attack.time < RESEND_SECONDS then
+        return false
+    end
+    last_attack.id, last_attack.time = target.id, os.clock()
     windower.chat.input('/attack ' .. target.id)
+    return true
 end
 
 function attack_util.disengage()
+    last_attack.id, last_attack.time = nil, 0
     windower.chat.input('/attack off')
 end
 
