@@ -12,3 +12,6 @@ scenarios
 tools
 logs
 .claude
+
+# Settings: Windower's addons\trust\data is a junction to ffxi-gearswap-trust\trust\data (tools\trust-link.ps1)
+/data/
