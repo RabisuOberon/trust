@@ -599,8 +599,10 @@ function handle_status_change(new_status_id, old_status_id)
 	end
 end
 
+-- fork: unload from Windower's command queue half a second later, not by typing it from inside our own event
+-- handler (job change / death): unloading the addon while its handler is still running crashed the client
 function handle_unload()
-	windower.chat.input('// lua unload trust')
+	windower.send_command('wait 0.5; lua unload trust')
 end
 
 function handle_job_change(_, _, _, _)
