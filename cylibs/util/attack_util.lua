@@ -8,8 +8,8 @@
 --   * the party's battle target     -> /attack <bt> (only when Windower says <bt> IS this mob)
 --   * a party member is targeting it -> /assist <them>, then /attack <t> once the cursor is on it
 --   * anything else (nobody targets it - e.g. the leader has herself targeted -, a switch while engaged, a
---     slept group where several mobs are claimed): the Tab key, like a player cycling targets, until the cursor
---     is on exactly that mob (at most CYCLE_TRIES presses, then a chat note: target it yourself, or use
+--     slept group where several mobs are claimed): turn to face it, then the Tab key, like a player cycling
+--     targets, until the cursor is on exactly that mob (at most CYCLE_TRIES presses, then a chat note: target it yourself, or use
 --     AttackMode Packet). A blind /attack <bt> isn't used: with several claimed mobs it can't tell them apart.
 -- @class module
 -- @name attack_util
@@ -29,6 +29,7 @@ local ASSIST_WAIT = 1.0      -- seconds between /assist and /attack <t>
 local last_note = -1000
 local CYCLE_TRIES = 8         -- Tab presses before giving up
 local CYCLE_STEP = 0.4        -- seconds between presses (the cursor needs a moment to move)
+local FACE_WAIT = 0.5         -- after turning to face the mob, before the first press (the view swings round)
 local cycling = false         -- a Tab cycle is running (retries wait for it)
 
 local function mob_on(which)
@@ -66,12 +67,23 @@ local function note(text)
     end
 end
 
+-- Turn to face the mob, as a player turns toward it: Tab only cycles what's on screen, so a mob behind you
+-- (or behind the camera) is never reached otherwise.
+local function face(target)
+    local me = windower.ffxi.get_mob_by_target('me')
+    local mob = windower.ffxi.get_mob_by_id(target.id)
+    if me and mob and me.x and mob.x then
+        windower.ffxi.turn(-math.atan2(mob.y - me.y, mob.x - me.x))
+    end
+end
+
 -- Press Tab (as a player cycling targets) until the cursor is on the mob, then run then_do('<t>').
 local function cycle_to(target, then_do)
     local info = windower.ffxi.get_info()
     if info and info.chat_open then return false end        -- Tab would go to the chat line
     cycling = true
     local tries = 0
+    local turned = false
     local function step()
         local t = mob_on('t')
         if t and t.id == target.id then
@@ -84,6 +96,12 @@ local function cycle_to(target, then_do)
         if tries >= CYCLE_TRIES or not mob or (mob.hpp or 0) == 0 or (chat and chat.chat_open) then
             cycling = false
             note(('couldn\'t Tab to %s - target it yourself, or // trust cycle AttackMode for Packet.'):format(target.name or 'that mob'))
+            return
+        end
+        if not turned then
+            turned = true
+            face(target)
+            coroutine.schedule(step, FACE_WAIT)
             return
         end
         tries = tries + 1
