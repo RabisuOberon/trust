@@ -16,7 +16,7 @@ local zone_util = require('cylibs/util/zone_util')
 state.AutoFollowMode = M{['description'] = 'Follow', 'Off', 'Always', 'Path'}
 state.AutoFollowMode:set_description('Always', "Follow the party member set with // trust follow when not in battle.")
 
-state.AutoZoneMode = M{['description'] = 'Auto Zone', 'Auto', 'Off'  }
+state.AutoZoneMode = M{['description'] = 'Auto Zone', 'Off', 'Auto'}  -- Off by default (RabisuOberon): the zone request is a sent packet
 state.AutoZoneMode:set_description('Auto', "Automatically zones when the party member you are following zones.")
 
 -- Event called when the follow target changes
