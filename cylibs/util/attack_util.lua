@@ -5,13 +5,12 @@
 -- The game's /attack and /target don't take a mob id (it falls back to whatever you have targeted), so Command
 -- mode first gets the mob under the cursor with a normal command:
 --   * already your target           -> /attack <t>
---   * the party's battle target     -> /attack <bt>
+--   * the party's battle target     -> /attack <bt> (only when Windower says <bt> IS this mob)
 --   * a party member is targeting it -> /assist <them>, then /attack <t> once the cursor is on it
---   * not engaged, nobody targets it, the party has claimed it (e.g. the leader has herself targeted)
---                                    -> /attack <bt> (the game's party battle target)
---   * anything else (switching while engaged - <bt> would be the mob you're already on - or an unclaimed mob):
---     the Tab key, like a player cycling targets, until the cursor is on it (at most CYCLE_TRIES presses, then a
---     chat note: target it yourself, or use AttackMode Packet).
+--   * anything else (nobody targets it - e.g. the leader has herself targeted -, a switch while engaged, a
+--     slept group where several mobs are claimed): the Tab key, like a player cycling targets, until the cursor
+--     is on exactly that mob (at most CYCLE_TRIES presses, then a chat note: target it yourself, or use
+--     AttackMode Packet). A blind /attack <bt> isn't used: with several claimed mobs it can't tell them apart.
 -- @class module
 -- @name attack_util
 
@@ -42,19 +41,6 @@ function attack_util.fighting(target)
     if player_mob and player_mob.status == 1 then
         local bt = mob_on('bt')
         return bt ~= nil and bt.id == target.id
-    end
-    return false
-end
-
--- true when a party / alliance member (you included) has claimed this mob
-local function party_claimed(target)
-    if not target.claim_id or target.claim_id == 0 then return false end
-    local party = windower.ffxi.get_party()
-    if not party then return false end
-    for _, member in pairs(party) do
-        if type(member) == 'table' and member.mob and member.mob.id == target.claim_id then
-            return true
-        end
     end
     return false
 end
@@ -130,16 +116,6 @@ local function with_cursor_on(target, then_do)
         end, ASSIST_WAIT)
         return true
     end
-    local me = windower.ffxi.get_player()
-    local engaged = me and me.status == 1
-    if not engaged and party_claimed(target) then
-        -- Windower's get_mob_by_target('bt') didn't match this mob above (it may only be filled in once you're
-        -- engaged yourself), but the game's /attack <bt> goes to the mob your party is fighting. With several
-        -- claimed mobs it may pick another one; Trust's switch target then moves you to the right one.
-        then_do('<bt>')
-        return true
-    end
-    -- Engaged: <bt> is the mob you're already on, so it can't switch you. Cycle the cursor instead.
     return cycle_to(target, then_do)
 end
 
