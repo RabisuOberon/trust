@@ -51,6 +51,13 @@ function EngageAction:perform()
             self:log_target(target, res.statuses[windower.ffxi.get_player().status].en == 'Engaged' and 'switch_target' or 'engage')
             attack_util.attack(target)
         end
+        -- Already on this mob: the target won't change, so TargetIndexChanged (below) never fires to finish the action.
+        -- (Packet mode forces a target change with the 0x058 cursor packet; commands don't.)
+        if windower.ffxi.get_player().target_index == self.target_index
+                and (self.cursor_only or attack_util.fighting(target)) then
+            self:complete(true)
+            return
+        end
     else
     packets.inject(packets.new('incoming', 0x058, {
         ['Player'] = windower.ffxi.get_player().id,
@@ -108,6 +115,13 @@ function EngageAction:perform()
         if not self:can_perform() then
             self:complete(false)
             return
+        end
+        -- Command mode with the cursor already on the mob: no target change to wait for, so finish once engaged.
+        if attack_util.use_commands() and not self.cursor_only and not self:is_completed() then
+            local mob = windower.ffxi.get_mob_by_index(self.target_index)
+            if mob and attack_util.fighting(mob) then
+                self:complete(true)
+            end
         end
     end)
 

@@ -55,6 +55,12 @@ function SwitchTargetAction:perform()
     self.retry_timer = Timer.scheduledTimer(0.5)
     self.retry_timer:onTimeChange():addAction(function(_)
         self.retry_count = self.retry_count + 1
+        if attack_util.use_commands() and attack_util.fighting(target) then
+            -- switched (the TargetIndexChanged check above compares status to 'Engaged', which never matches the
+            -- numeric status, so without this a command-mode switch would only end when the retries run out)
+            self:complete(true)
+            return
+        end
         if self.retry_count >= self.num_retries or not self:is_valid_target() then
             self:complete(false)
             return
