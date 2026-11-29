@@ -7,8 +7,10 @@
 --   * already your target           -> /attack <t>
 --   * the party's battle target     -> /attack <bt>
 --   * a party member is targeting it -> /assist <them>, then /attack <t> once the cursor is on it
--- A mob nobody in the party is targeting (an unclaimed pull) can't be reached that way: nothing is sent and a
--- note says so (target it yourself, or use AttackMode Packet).
+--   * nobody targets it, but the party has claimed it (e.g. the leader has herself targeted for a buff)
+--                                    -> /attack <bt> (the game's party battle target; checked after, see below)
+-- A mob nobody in the party targets or has claimed (an unclaimed pull) can't be reached that way: nothing is sent
+-- and a note says so (target it yourself, or use AttackMode Packet).
 -- @class module
 -- @name attack_util
 
@@ -36,6 +38,19 @@ function attack_util.fighting(target)
     if player_mob and player_mob.status == 1 then
         local bt = mob_on('bt')
         return bt ~= nil and bt.id == target.id
+    end
+    return false
+end
+
+-- true when a party / alliance member (you included) has claimed this mob
+local function party_claimed(target)
+    if not target.claim_id or target.claim_id == 0 then return false end
+    local party = windower.ffxi.get_party()
+    if not party then return false end
+    for _, member in pairs(party) do
+        if type(member) == 'table' and member.mob and member.mob.id == target.claim_id then
+            return true
+        end
     end
     return false
 end
@@ -81,6 +96,13 @@ local function with_cursor_on(target, then_do)
             local t2 = mob_on('t')
             if t2 and t2.id == target.id then then_do('<t>') end
         end, ASSIST_WAIT)
+        return true
+    end
+    if party_claimed(target) then
+        -- Windower's get_mob_by_target('bt') didn't match this mob above (it may only be filled in once you're
+        -- engaged yourself), but the game's /attack <bt> goes to the mob your party is fighting. With several
+        -- claimed mobs it may pick another one; Trust's switch target then moves you to the right one.
+        then_do('<bt>')
         return true
     end
     note(('%s is nobody\'s target - target it yourself, or // trust cycle AttackMode for Packet.'):format(target.name or 'that mob'))
