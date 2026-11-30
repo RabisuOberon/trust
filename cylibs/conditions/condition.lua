@@ -150,6 +150,7 @@ function Condition.defaultSerializableConditionClasses()
         StatusCondition.__class,
         PetStatusCondition.__class,
         TargetNameCondition.__class,
+        TargetNameMatchCondition.__class,
         HasSongsCondition.__class,
         ClusterHitPointsPercentRangeCondition.__class,
         PetDistanceCondition.__class,
