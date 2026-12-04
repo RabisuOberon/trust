@@ -144,13 +144,13 @@ local incoming_event_dispatcher = {
             local action = target.actions[1]
             if action then
                 -- Dia
-                if act.param and S{23, 24, 25}:contains(act.param) and S{252}:contains(action.message) then
+                if act.param and S{23, 24, 25}:contains(act.param) and S{2, 252}:contains(action.message) then   -- 2 = a normal landing (was only 252, so Dia was never tracked and got recast every turn)
                     local debuff = buff_util.debuff_for_spell(act.param)
                     if debuff then
                         WindowerEvents.GainDebuff:trigger(target.id, debuff.id)
                     end
                 -- Bio
-                elseif act.param and S{230, 231, 232, 233, 234}:contains(act.param) and S{252}:contains(action.message) then
+                elseif act.param and S{230, 231, 232, 233, 234}:contains(act.param) and S{2, 252}:contains(action.message) then
                     local debuff = buff_util.debuff_for_spell(act.param)
                     if debuff then
                         WindowerEvents.GainDebuff:trigger(target.id, debuff.id)
