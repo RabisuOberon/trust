@@ -16,7 +16,7 @@
 
 local attack_util = {}
 
--- true: use chat commands (AttackMode Command, the default)
+-- true: use chat commands (AttackMode Command; the default is Packet since 2026-12-05)
 function attack_util.use_commands()
     return state.AttackMode == nil or state.AttackMode.value ~= 'Packet'
 end

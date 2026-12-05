@@ -25,7 +25,7 @@ function LoadGlobalsAction:perform()
     state.AutoUnloadOnDeathMode:set_description('Disable', "Pause Trust after getting knocked out.")
     state.AutoUnloadOnDeathMode:set_description('Auto', "Unload Trust after getting knocked out.")
 
-    state.AttackMode = M{['description'] = 'Attack Mode', 'Command', 'Packet'}
+    state.AttackMode = M{['description'] = 'Attack Mode', 'Packet', 'Command'} -- default Packet (user, 2026-12-05)
     state.AttackMode:set_description('Command', "Engage, switch target and disengage with /attack and /target, like a player.")
     state.AttackMode:set_description('Packet', "Engage, switch target and disengage by sending the action packets directly.")
 
